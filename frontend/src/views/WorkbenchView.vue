@@ -60,6 +60,22 @@
             >
               {{ action }}
             </button>
+            <RouterLink
+              v-if="meta.key === 'tech_review'"
+              class="link rp-entry-link"
+              :to="`/review-packages?review_id=${row.id}`"
+              :data-testid="`goto-review-package-${row.id}`"
+            >
+              复审材料包
+            </RouterLink>
+            <RouterLink
+              v-else-if="meta.key === 'remedy_plan'"
+              class="link rp-entry-link"
+              :to="`/review-packages?plan_id=${row.id}`"
+              :data-testid="`goto-supplement-${row.id}`"
+            >
+              方案补审
+            </RouterLink>
           </td>
         </tr>
         <tr v-if="!rows.length">
@@ -192,3 +208,14 @@ async function reload() {
 
 onMounted(reload)
 </script>
+
+<style scoped>
+.rp-entry-link {
+  text-decoration: none;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.rp-entry-link:hover {
+  text-decoration: underline;
+}
+</style>

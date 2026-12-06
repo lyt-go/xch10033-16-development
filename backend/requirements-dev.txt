@@ -1,0 +1,3 @@
+# 开发/验收测试依赖（运行 app 本身只需要 requirements.txt）。
+pytest==8.3.4
+httpx==0.28.1

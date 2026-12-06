@@ -7,11 +7,13 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import FastAPI, Query
+from fastapi import FastAPI, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.config import settings
 from app.routers import ROUTERS
+from app.review_package.service import PackageError, review_package_service
 from app.store import store
 
 app = FastAPI(title="土壤污染详查数据系统", version="1.0.0")
@@ -23,6 +25,20 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.exception_handler(PackageError)
+async def review_package_error_handler(request: Request, exc: PackageError) -> JSONResponse:
+    """复审材料包领域核验错误：保留机器码与结构化报告，供补审页面按章节提示。"""
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"ok": False, "code": exc.code, "message": exc.message, **exc.extra},
+    )
+
+
+# 进程启动即就绪 PLOT-004 两版边界交接场景（V1 边界 + 四个退改章节），
+# 使章节单独复查等直连接口在首次列表调用前也能取到种子数据。
+review_package_service.seed_scenario()
 
 @app.get("/api/health")
 def health() -> dict[str, object]:
@@ -237,6 +253,6 @@ def management_overview():
 
 
 # 资源路由含 /api/{module}，必须放在 health / overview / cross-link 之后注册，
-# 否则固定路径会被动态路径抢先匹配。
-for module in ROUTERS:
-    app.include_router(module.router)
+# 否则固定路径会被动态路径抢先匹配。专用复审材料包路由在 ROUTERS 中排在最前。
+for router in ROUTERS:
+    app.include_router(router)
